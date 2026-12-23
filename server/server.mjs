@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -25,6 +26,10 @@ const MAX_TICK_DELTA = 300;
 const MAX_NICKNAME_LENGTH = 20;
 const MAX_CLIENT_ID_LENGTH = 64;
 const CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+const DEFAULT_MAX_CONNECTIONS = 500;
+const DEFAULT_MAX_USERS = 5000;
+const DEFAULT_MESSAGE_WINDOW_MS = 10_000;
+const DEFAULT_MAX_MESSAGES_PER_WINDOW = 60;
 
 /** ユーザーごとのローリング集計 */
 export class UserState {
@@ -209,6 +214,21 @@ export function createTypeRankServer(options = {}) {
   const requestedPort = options.port ?? 8787;
   const broadcastIntervalMs = Math.max(20, options.broadcastIntervalMs ?? 2500);
   const minTickIntervalMs = Math.max(0, options.minTickIntervalMs ?? 900);
+  const maxConnections = Math.max(
+    1,
+    Math.floor(options.maxConnections ?? DEFAULT_MAX_CONNECTIONS)
+  );
+  const maxUsers = Math.max(1, Math.floor(options.maxUsers ?? DEFAULT_MAX_USERS));
+  const messageWindowMs = Math.max(
+    100,
+    options.messageWindowMs ?? DEFAULT_MESSAGE_WINDOW_MS
+  );
+  const maxMessagesPerWindow = Math.max(
+    1,
+    Math.floor(
+      options.maxMessagesPerWindow ?? DEFAULT_MAX_MESSAGES_PER_WINDOW
+    )
+  );
   const persistence = options.persistence ?? true;
   const dataFile =
     options.dataFile ??
@@ -247,9 +267,15 @@ export function createTypeRankServer(options = {}) {
         savedAt: now,
         users: [...users.values()].map((user) => user.toJSON(now)),
       };
-      mkdirSync(path.dirname(dataFile), { recursive: true });
+      const dir = path.dirname(dataFile);
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      try {
+        chmodSync(dir, 0o700);
+      } catch {
+        // パーミッション変更不可の環境では作成時モードのみ適用
+      }
       const tmp = `${dataFile}.tmp-${process.pid}`;
-      writeFileSync(tmp, JSON.stringify(payload));
+      writeFileSync(tmp, JSON.stringify(payload), { mode: 0o600 });
       renameSync(tmp, dataFile);
     } catch (error) {
       log(`TypeRank: failed to save state: ${error?.message ?? error}`);
@@ -289,6 +315,11 @@ export function createTypeRankServer(options = {}) {
     ) {
       sendError(ws, "invalid clientId");
       ws.close(1008, "invalid clientId");
+      return;
+    }
+    if (!users.has(clientId) && users.size >= maxUsers) {
+      sendError(ws, "server is busy");
+      ws.close(1013, "server busy");
       return;
     }
     const user = ensureUser(clientId);
@@ -334,8 +365,7 @@ export function createTypeRankServer(options = {}) {
     send(ws, { type: "left" });
   }
 
-  function handleMessage(ws, meta, message) {
-    const now = Date.now();
+  function handleMessage(ws, meta, message, now) {
     switch (message.type) {
       case "hello":
         handleHello(ws, meta, message);
@@ -477,6 +507,13 @@ export function createTypeRankServer(options = {}) {
       socket.destroy();
       return;
     }
+    if (sockets.size >= maxConnections) {
+      socket.write(
+        "HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+      );
+      socket.destroy();
+      return;
+    }
     wss.handleUpgrade(req, socket, head, (ws) => {
       wss.emit("connection", ws, req);
     });
@@ -488,6 +525,8 @@ export function createTypeRankServer(options = {}) {
     const meta = {
       clientId: null,
       lastTickAt: 0,
+      rateWindowStart: 0,
+      rateCount: 0,
     };
     sockets.set(ws, meta);
 
@@ -503,8 +542,23 @@ export function createTypeRankServer(options = {}) {
         return;
       }
       if (!message || typeof message !== "object") return;
+      const now = Date.now();
+      if (now - meta.rateWindowStart >= messageWindowMs) {
+        meta.rateWindowStart = now;
+        meta.rateCount = 0;
+      }
+      meta.rateCount += 1;
+      if (meta.rateCount > maxMessagesPerWindow) {
+        sendError(ws, "rate limit exceeded");
+        try {
+          ws.close(1008, "rate limit exceeded");
+        } catch {
+          // ignore
+        }
+        return;
+      }
       try {
-        handleMessage(ws, meta, message);
+        handleMessage(ws, meta, message, now);
       } catch (error) {
         log(`TypeRank: message error: ${error?.message ?? error}`);
         sendError(ws, "internal error");

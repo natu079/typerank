@@ -132,6 +132,14 @@ test("UserState JSON round trip", () => {
   assert.deepEqual(restored.counts(base + 65_000), user.counts(base + 65_000));
 });
 
+async function waitClosed(client, timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!client.closed && Date.now() < deadline) {
+    await sleep(15);
+  }
+  assert.equal(client.closed, true, "expected socket to be closed");
+}
+
 test("WebSocket leaderboard, nickname, rate limit and leave", async () => {
   const server = createTypeRankServer({
     host: "127.0.0.1",
@@ -255,6 +263,9 @@ test("server persists users across restart", async () => {
     client.close();
     await sleep(40);
     await first.close();
+    if (process.platform !== "win32") {
+      assert.equal(fs.statSync(dataFile).mode & 0o777, 0o600);
+    }
 
     const second = create();
     info = await second.listen();

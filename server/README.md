@@ -34,6 +34,22 @@ PORT=8787 HOST=127.0.0.1 npm start
 送信する `tick.delta` は 0〜300 に制限され、最小 tick 間隔（既定 900ms）より短い連続送信は無視されます。
 クライアント ID は `^[A-Za-z0-9_-]{8,64}$`、ニックネームは NFKC 正規化して制御文字を除き 20 コードポイントまでに制限されます。
 
+## セキュリティと防御
+
+- **公開ポートは SSH (22) のみ**: ランキングサーバーは `127.0.0.1:8787`、nginx は `127.0.0.1:80`、GoatCounter は `127.0.0.1:8080` にバインドし、外部からは Cloudflare Tunnel 経由でのみ到達します
+- **TLS / DDoS 対策**: Cloudflare が TLS 終端と DDoS 保護を担当します（オリジンへ直接接続させない）
+- **WebSocket 上限**:
+  - 同時接続数: 既定 500（超過分は HTTP 503 で拒否）
+  - 登録ユーザー数: 既定 5,000（超過時は `server is busy` で拒否）
+  - メッセージ: 1 接続あたり 10 秒間で 60 通まで（超過時は切断）
+  - ペイロード: 最大 2,048 バイト
+  - `tick.delta`: 最大 300 / 最小間隔 900ms
+- **入力の検証**: `clientId` は正規表現チェック、ニックネームは NFKC 正規化・制御文字除去・20 コードポイント上限。HTML は Webview 側で `textContent` と CSP により描画
+- **保存データ**: `state.json` は `0600`、データディレクトリは `0700`、一時ファイルは `0600` で作成してアトミックに置換
+- **systemd の制限**: `NoNewPrivileges=yes`、`PrivateTmp=yes`、`UMask=0077`、`MemoryMax=256M`、`TasksMax=64`、`LimitNOFILE=4096`
+- **SSH**: パスワード認証・root ログイン無効、鍵認証のみ（既存設定）。インターネットからの探索 SSH 試行はあるため、必要なら fail2ban や接続元 IP 制限を追加してください
+- **依存関係**: 実行時の依存は `ws` のみ（`npm audit --omit=dev` で既知脆弱性 0 件を確認）
+
 ## プロトコル
 
 接続先は `ws(s)://<host>/ws`。メッセージは JSON テキストです。
@@ -95,8 +111,15 @@ WorkingDirectory=/opt/typerank/server
 Environment=HOST=127.0.0.1
 Environment=PORT=8787
 Environment=TYPERANK_DATA_FILE=/opt/typerank/server/data/state.json
-ExecStart=/usr/bin/env node server.mjs
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node server.mjs
 Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077
+MemoryMax=256M
+TasksMax=64
+LimitNOFILE=4096
 
 [Install]
 WantedBy=multi-user.target
