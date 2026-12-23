@@ -1,0 +1,8 @@
+{
+  "displayName": "TypeRank — Live Input Ranking",
+  "description": "A live rolling leaderboard for your actual VS Code typing: 1 min, 5 min, 30 min, 1 hour and 24 hours. Opt-in and anonymous — only keystroke counts are sent.",
+  "view.sidebar.name": "Input Ranking",
+  "command.open": "Open TypeRank Leaderboard",
+  "config.enabled.description": "Opt in to anonymous keystroke-count aggregation and the live leaderboard. Nothing is sent until enabled.",
+  "config.serverUrl.description": "WebSocket URL of the TypeRank server (for example wss://typerank.example.com/ws)."
+}

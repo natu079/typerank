@@ -1,30 +1,102 @@
 {
   "name": "typerank",
-  "displayName": "TypeRank — 入力ランキング",
-  "description": "TypeRank — 入力ランキング — NATUNOA Studio VS Code extension",
-  "version": "0.0.1",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "1.0.0",
   "publisher": "NATUNOAStudio",
   "license": "UNLICENSED",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/natu079/typerank.git"
+  },
+  "bugs": {
+    "url": "https://github.com/natu079/typerank/issues"
+  },
+  "homepage": "https://github.com/natu079/typerank#readme",
   "engines": {
-    "vscode": "^1.100.0"
+    "vscode": "^1.102.0"
   },
   "categories": [
-    "Other"
+    "Other",
+    "Visualization"
   ],
-  "activationEvents": [],
+  "keywords": [
+    "typing",
+    "typing speed",
+    "leaderboard",
+    "ranking",
+    "wpm",
+    "keyboard",
+    "productivity",
+    "game",
+    "競争",
+    "タイピング",
+    "ランキング"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "activationEvents": [
+    "onStartupFinished",
+    "onView:typerank.sidebar",
+    "onCommand:typerank.open"
+  ],
   "main": "./dist/extension.js",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "typerank",
+          "title": "TypeRank",
+          "icon": "media/activity-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "typerank": [
+        {
+          "id": "typerank.sidebar",
+          "name": "%view.sidebar.name%",
+          "type": "webview",
+          "contextualTitle": "TypeRank"
+        }
+      ]
+    },
     "commands": [
       {
-        "command": "natunoa-starter.helloWorld",
-        "title": "NATUNOA Starter: Hello World"
+        "command": "typerank.open",
+        "title": "%command.open%",
+        "category": "TypeRank"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "TypeRank",
+      "properties": {
+        "typeRank.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.enabled.description%"
+        },
+        "typeRank.serverUrl": {
+          "type": "string",
+          "default": "",
+          "description": "%config.serverUrl.description%"
+        }
+      }
+    }
   },
   "scripts": {
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc --noEmit",
+    "test": "npm run build && node test/unit.test.mjs && node test/e2e.test.mjs && npm --prefix server test",
     "vscode:prepublish": "npm run build -- --production",
     "package": "vsce package",
     "publish": "vsce publish",
@@ -33,8 +105,10 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/vscode": "^1.100.0",
+    "@types/ws": "^8.18.1",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "ws": "^8.18.3"
   }
 }

@@ -1,7 +1,11 @@
 .vscode/**
 src/**
+test/**
+server/**
+docs/**
 esbuild.mjs
 tsconfig.json
 .gitignore
 **/*.map
 *.vsix
+media/icon.svg

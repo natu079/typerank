@@ -1,0 +1,17 @@
+{
+  "name": "typerank-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "TypeRank WebSocket ranking server",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
+  }
+}

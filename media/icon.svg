@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="TypeRank">
+  <rect width="128" height="128" rx="24" fill="#1E4D4A"/>
+  <rect x="26" y="32" width="76" height="64" rx="10" fill="#F2EFE8"/>
+  <path d="M43 46h42v10H69v30H59V56H43z" fill="#1E3F3C"/>
+</svg>

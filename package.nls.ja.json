@@ -1,0 +1,8 @@
+{
+  "displayName": "TypeRank — 入力ランキング",
+  "description": "VS Code での入力キー数を匿名で集計し、1分・5分・30分・1時間・24時間のローリングランキングで競うオプトイン拡張。送るのは数値のみです。",
+  "view.sidebar.name": "入力ランキング",
+  "command.open": "TypeRank ランキングを開く",
+  "config.enabled.description": "匿名での入力数集計とリアルタイムランキングに参加します（オプトイン）。有効にするまで何も送信しません。",
+  "config.serverUrl.description": "TypeRank サーバーの WebSocket URL（例: wss://typerank.example.com/ws）。"
+}
