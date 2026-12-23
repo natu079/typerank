@@ -62,7 +62,8 @@ PORT=8787 HOST=127.0.0.1 npm start
 
 ## VPS へのデプロイ例 (Ubuntu + systemd + Caddy)
 
-ドメインの例として `typerank.example.com` を使います。実際のドメインに置き換えてください。
+本番環境は `typerank.natunoastudio.com` として Cloudflare Tunnel 経由で公開しています。
+以下は一般的な VPS へのデプロイ例です。ドメインの例として `typerank.example.com` を使います。実際のドメインに置き換えてください。
 
 ### 1. Node.js とサーバーの配置
 

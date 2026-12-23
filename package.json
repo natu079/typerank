@@ -86,7 +86,7 @@
         },
         "typeRank.serverUrl": {
           "type": "string",
-          "default": "",
+          "default": "wss://typerank.natunoastudio.com/ws",
           "description": "%config.serverUrl.description%"
         }
       }
