@@ -5,6 +5,7 @@ import {
   type LeaderboardViewHost,
 } from "./leaderboardView";
 import {
+  displayCountsFor,
   zeroCounts,
   type Boards,
   type ConnectionState,
@@ -21,7 +22,7 @@ const CONFIG_SECTION = "typeRank";
 const CLIENT_ID_KEY = "typerank.clientId";
 const NICKNAME_KEY = "typerank.nickname";
 const STATUS_INTERVAL_MS = 1000;
-const TICK_INTERVAL_MS = 3000;
+const TICK_INTERVAL_MS = 1100;
 const COUNTED_SCHEMES = new Set([
   "file",
   "untitled",
@@ -117,6 +118,9 @@ class TypeRankController implements LeaderboardViewHost, vscode.Disposable {
         this.error = error;
         this.pushState();
         this.updateStatusBar();
+        if (connection === "online" && this.enabled) {
+          this.sendTick();
+        }
       },
       onHello: (nickname) => {
         this.applyNicknameFromServer(nickname);
@@ -134,6 +138,7 @@ class TypeRankController implements LeaderboardViewHost, vscode.Disposable {
         this.serverMe = me;
         this.updatedAt = at;
         this.pushState();
+        this.viewProvider.updateCounts(this.getDisplayCounts());
         this.updateStatusBar();
       },
       onServerError: (message) => {
@@ -192,7 +197,7 @@ class TypeRankController implements LeaderboardViewHost, vscode.Disposable {
       serverConfigured: this.serverConfigured,
       connection: this.connection,
       nickname: this.nickname,
-      localCounts: { ...this.localCounts },
+      counts: this.getDisplayCounts(),
       boards,
       updatedAt: this.updatedAt,
       error: this.error,
@@ -298,7 +303,7 @@ class TypeRankController implements LeaderboardViewHost, vscode.Disposable {
 
     this.updateStatusBar();
     this.pushState();
-    this.viewProvider.updateLocal(this.localCounts);
+    this.viewProvider.updateCounts(this.getDisplayCounts());
   }
 
   private applyNicknameFromServer(nickname: string): void {
@@ -335,7 +340,15 @@ class TypeRankController implements LeaderboardViewHost, vscode.Disposable {
     if (!this.enabled) return;
     this.localCounts = this.counter.counts();
     this.updateStatusBar();
-    this.viewProvider.updateLocal(this.localCounts);
+    this.viewProvider.updateCounts(this.getDisplayCounts());
+  }
+
+  private getDisplayCounts(): Record<WindowKey, number> {
+    return displayCountsFor(
+      this.connection,
+      this.serverMe,
+      this.localCounts
+    );
   }
 
   private pushState(): void {
@@ -352,11 +365,12 @@ class TypeRankController implements LeaderboardViewHost, vscode.Disposable {
       return;
     }
 
+    const counts = this.getDisplayCounts();
     const lines = ["TypeRank — 入力ランキング"];
     for (const key of WINDOW_KEYS) {
       const rank = this.serverMe?.[key]?.rank;
       lines.push(
-        `${WINDOW_LABELS[key]}: ${formatCount(this.localCounts[key])}${
+        `${WINDOW_LABELS[key]}: ${formatCount(counts[key])}${
           rank ? ` (${formatCount(rank)}位)` : ""
         }`
       );
@@ -369,9 +383,9 @@ class TypeRankController implements LeaderboardViewHost, vscode.Disposable {
     );
     lines.push("クリックでランキングを開く");
 
-    const localOneMinute = this.localCounts["60"] ?? 0;
+    const oneMinute = counts["60"] ?? 0;
     const rank = this.connection === "online" ? this.serverMe?.["60"]?.rank : undefined;
-    this.statusItem.text = `⌨ 1分 ${formatCount(localOneMinute)}${
+    this.statusItem.text = `⌨ 1分 ${formatCount(oneMinute)}${
       rank ? ` · ${formatCount(rank)}位` : ""
     }`;
     this.statusItem.tooltip = lines.join("\n");

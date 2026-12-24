@@ -212,7 +212,7 @@ export function sanitizeNickname(value, fallbackId = "") {
 export function createTypeRankServer(options = {}) {
   const host = options.host ?? "127.0.0.1";
   const requestedPort = options.port ?? 8787;
-  const broadcastIntervalMs = Math.max(20, options.broadcastIntervalMs ?? 2500);
+  const broadcastIntervalMs = Math.max(20, options.broadcastIntervalMs ?? 1000);
   const minTickIntervalMs = Math.max(0, options.minTickIntervalMs ?? 900);
   const maxConnections = Math.max(
     1,
@@ -336,6 +336,7 @@ export function createTypeRankServer(options = {}) {
       broadcastIntervalMs,
       windows: WINDOW_SECONDS,
     });
+    sendSnapshot(ws, meta);
   }
 
   function handleTick(meta, message, now) {
@@ -435,19 +436,28 @@ export function createTypeRankServer(options = {}) {
     return { boards, rankMaps };
   }
 
+  function sendBoardMessages(ws, meta, boards, rankMaps, now) {
+    send(ws, JSON.stringify({ type: "leaderboard", at: now, boards }));
+    const me = {};
+    for (const key of WINDOW_KEYS) {
+      me[key] = rankMaps[key].get(meta.clientId) ?? null;
+    }
+    send(ws, JSON.stringify({ type: "me", at: now, me }));
+  }
+
+  function sendSnapshot(ws, meta) {
+    const now = Date.now();
+    const { boards, rankMaps } = buildBoards(now);
+    sendBoardMessages(ws, meta, boards, rankMaps, now);
+  }
+
   function broadcast() {
     const now = Date.now();
     const { boards, rankMaps } = buildBoards(now);
-    const boardMessage = JSON.stringify({ type: "leaderboard", at: now, boards });
 
     for (const [ws, meta] of sockets) {
       if (ws.readyState !== 1 || !meta.clientId) continue;
-      send(ws, boardMessage);
-      const me = {};
-      for (const key of WINDOW_KEYS) {
-        me[key] = rankMaps[key].get(meta.clientId) ?? null;
-      }
-      send(ws, JSON.stringify({ type: "me", at: now, me }));
+      sendBoardMessages(ws, meta, boards, rankMaps, now);
     }
 
     // 24時間窓からも消え、接続もしていないユーザーを掃除

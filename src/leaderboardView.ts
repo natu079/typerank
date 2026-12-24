@@ -85,8 +85,8 @@ export class LeaderboardViewProvider
     this.post({ type: "state", state });
   }
 
-  updateLocal(counts: Record<WindowKey, number>): void {
-    this.post({ type: "local", counts });
+  updateCounts(counts: Record<WindowKey, number>): void {
+    this.post({ type: "counts", counts });
   }
 
   dispose(): void {

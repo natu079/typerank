@@ -178,9 +178,13 @@ test("WebSocket leaderboard, nickname, rate limit and leave", async () => {
     assert.equal(board.boards["300"].top[0].count, 10);
     assert.equal(board.boards["86400"].top[1].count, 4);
 
-    const aliceMe = await alice.waitFor((m) => m.type === "me");
+    const aliceMe = await alice.waitFor(
+      (m) => m.type === "me" && m.me["60"]?.rank === 1 && m.me["60"]?.count === 10
+    );
     assert.deepEqual(aliceMe.me["60"], { rank: 1, count: 10 });
-    const bobMe = await bob.waitFor((m) => m.type === "me");
+    const bobMe = await bob.waitFor(
+      (m) => m.type === "me" && m.me["60"]?.rank === 2 && m.me["60"]?.count === 4
+    );
     assert.deepEqual(bobMe.me["60"], { rank: 2, count: 4 });
 
     // 不正な delta は無視される

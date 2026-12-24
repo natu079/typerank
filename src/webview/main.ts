@@ -56,7 +56,7 @@ const boardMe = byId<HTMLDivElement>("board-me");
 const updatedAtEl = byId<HTMLSpanElement>("updated-at");
 
 let currentState: ViewState | null = null;
-let localCounts = {
+let displayCounts = {
   "60": 0,
   "300": 0,
   "1800": 0,
@@ -276,7 +276,7 @@ function render(): void {
       button.classList.toggle("active", active);
       button.setAttribute("aria-selected", active ? "true" : "false");
     }
-    if (countEl) countEl.textContent = formatCount(localCounts[entry.key]);
+    if (countEl) countEl.textContent = formatCount(displayCounts[entry.key]);
   }
 
   if (!state.serverConfigured) {
@@ -299,7 +299,7 @@ function render(): void {
   const def = windowDef(activeWindow);
   const board = state.boards?.[activeWindow] ?? null;
   const me = board?.me ?? null;
-  const local = localCounts[activeWindow] ?? 0;
+  const local = displayCounts[activeWindow] ?? 0;
   const hasRank =
     !!me &&
     local > 0 &&
@@ -375,15 +375,15 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
   if (!message || typeof message !== "object") return;
   if (message.type === "state") {
     currentState = message.state;
-    localCounts = { ...message.state.localCounts };
+    displayCounts = { ...message.state.counts };
     if (currentState.nickname && document.activeElement !== nicknameInput) {
       lastNicknameSent = currentState.nickname;
     }
     render();
     return;
   }
-  if (message.type === "local") {
-    localCounts = { ...message.counts };
+  if (message.type === "counts") {
+    displayCounts = { ...message.counts };
     if (currentState) render();
   }
 });

@@ -39,7 +39,7 @@ export interface ViewState {
   serverConfigured: boolean;
   connection: ConnectionState;
   nickname: string;
-  localCounts: Record<WindowKey, number>;
+  counts: Record<WindowKey, number>;
   boards: Boards | null;
   updatedAt: number | null;
   error: string | null;
@@ -47,7 +47,7 @@ export interface ViewState {
 
 export type HostToWebviewMessage =
   | { type: "state"; state: ViewState }
-  | { type: "local"; counts: Record<WindowKey, number> };
+  | { type: "counts"; counts: Record<WindowKey, number> };
 
 export type WebviewToHostMessage =
   | { type: "ready" }
@@ -80,4 +80,30 @@ export type ClientToServerMessage =
 
 export function zeroCounts(): Record<WindowKey, number> {
   return { "60": 0, "300": 0, "1800": 0, "3600": 0, "86400": 0 };
+}
+
+/**
+ * 画面に表示する入力数を決める。
+ * オンラインでサーバー集計を受け取れている間はランキングと同じ値を使い、
+ * それ以外（オフライン・接続前・未設定）はローカル集計を使う。
+ */
+export function displayCountsFor(
+  connection: ConnectionState,
+  serverMe: MeRanks | null,
+  localCounts: Record<WindowKey, number>
+): Record<WindowKey, number> {
+  if (connection === "online" && serverMe) {
+    const counts = zeroCounts();
+    for (const key of WINDOW_KEYS) {
+      const value = Number(serverMe[key]?.count ?? 0);
+      counts[key] = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+    }
+    return counts;
+  }
+  const counts = zeroCounts();
+  for (const key of WINDOW_KEYS) {
+    const value = Number(localCounts[key] ?? 0);
+    counts[key] = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+  }
+  return counts;
 }

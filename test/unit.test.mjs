@@ -16,6 +16,7 @@ try {
     entryPoints: [
       path.join(root, "src/rollingCounter.ts"),
       path.join(root, "src/rankClient.ts"),
+      path.join(root, "src/protocol.ts"),
     ],
     bundle: true,
     platform: "node",
@@ -86,6 +87,29 @@ try {
   counter.reset();
   assert.equal(counter.consumePending(), 0);
   assert.equal(counter.counts(base)["60"], 0);
+
+  const { displayCountsFor } = require(path.join(tempDir, "protocol.js"));
+  // 表示数: オンラインはサーバーの me、それ以外はローカル
+  const localSample = { "60": 5, "300": 10, "1800": 20, "3600": 30, "86400": 40 };
+  const serverSample = {
+    "60": { rank: 1, count: 24 },
+    "300": null,
+    "1800": { rank: 3, count: 99 },
+    "3600": null,
+    "86400": { rank: 9, count: 240 },
+  };
+  assert.deepEqual(displayCountsFor("online", serverSample, localSample), {
+    "60": 24,
+    "300": 0,
+    "1800": 99,
+    "3600": 0,
+    "86400": 240,
+  });
+  assert.deepEqual(displayCountsFor("online", null, localSample), localSample);
+  assert.deepEqual(displayCountsFor("offline", serverSample, localSample), localSample);
+  assert.deepEqual(displayCountsFor("connecting", serverSample, localSample), localSample);
+  assert.deepEqual(displayCountsFor("unconfigured", null, localSample), localSample);
+  assert.deepEqual(displayCountsFor("disabled", null, localSample), localSample);
 
   // サーバー URL 正規化
   assert.equal(normalizeServerUrl(""), null);
